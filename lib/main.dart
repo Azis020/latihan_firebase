@@ -1,8 +1,40 @@
 import 'package:flutter/material.dart'; // Mengimpor widget UI Flutter
 import 'package:firebase_core/firebase_core.dart'; // Mengimpor core Firebase
 import 'package:firebase_auth/firebase_auth.dart'; // Mengimpor layanan login Firebase
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_login/fcm_token_card.dart';
 
 import 'firebase_options.dart'; // Mengimpor konfigurasi hasil flutterfire configure
+
+final GlobalKey<NavigatorState> navigatorKey =
+    GlobalKey<
+      NavigatorState
+    >(); // <-- BARU / PERBAIKAN: key untuk navigasi dari notifikasi
+
+@pragma(
+  'vm:entry-point',
+) // <-- BARU / PERBAIKAN: penanda entry point background handler
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // <-- BARU / PERBAIKAN
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform, // <-- BARU / PERBAIKAN: pastikan Firebase aktif di isolate background
+  ); // <-- BARU / PERBAIKAN
+}
+
+class NotificationService {
+  // <-- BARU / PERBAIKAN: kelas inisialisasi notifikasi
+  static Future<void> init() async {
+    // <-- BARU / PERBAIKAN
+    final messaging =
+        FirebaseMessaging.instance; // <-- BARU / PERBAIKAN: ambil instance FCM
+    await messaging.requestPermission(
+      // <-- BARU / PERBAIKAN: minta izin notifikasi
+      alert: true, // <-- BARU / PERBAIKAN
+      badge: true, // <-- BARU / PERBAIKAN
+      sound: true, // <-- BARU / PERBAIKAN
+    ); // <-- BARU / PERBAIKAN
+  } // <-- BARU / PERBAIKAN
+} // <-- BARU / PERBAIKAN
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized(); // Menyiapkan Flutter sebelum proses async
@@ -10,7 +42,11 @@ void main() async {
     options: DefaultFirebaseOptions
         .currentPlatform, // Menyalakan Firebase sesuai platform
   );
+  // Daftarkan handler untuk pesan saat aplikasi background / mati   // BARU
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   runApp(const MyApp()); // Menjalankan aplikasi
+  // Inisialisasi notifikasi (izin, token, listener)                  // BARU
+  await NotificationService.init();
 }
 
 class MyApp extends StatelessWidget {
@@ -21,6 +57,8 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Firebase Auth Simple', // Judul aplikasi
+      navigatorKey:
+          navigatorKey, // <-- BARU: agar bisa navigasi dari notifikasi
       home: const AuthWrapper(), // Halaman awal mengecek status login
     );
   }
@@ -182,27 +220,17 @@ class UserInfoScreen extends StatelessWidget {
       ),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24), 
+          padding: const EdgeInsets.all(24),
           child: Column(
-            mainAxisAlignment:
-                MainAxisAlignment.center, 
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               CircleAvatar(
-                radius: 60, 
-                backgroundColor: const Color.fromARGB(
-                  255,
-                  255,
-                  0,
-                  0,
-                ),
+                radius: 60,
+                backgroundColor: const Color.fromARGB(255, 255, 0, 0),
                 child: CircleAvatar(
-                  radius: 57, 
-                  backgroundColor: Colors.white, 
-                  child: const Icon(
-                    Icons.person, 
-                    size: 65, 
-                    color: Colors.blue, 
-                  ),
+                  radius: 57,
+                  backgroundColor: Colors.white,
+                  child: const Icon(Icons.person, size: 65, color: Colors.blue),
                 ),
               ),
               const SizedBox(height: 20),
@@ -212,6 +240,9 @@ class UserInfoScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text('Email: ${user.email ?? "Tidak ada email"}'),
+
+              const SizedBox(height: 16), // <-- BARU
+              const FcmTokenCard(),
             ],
           ),
         ),
