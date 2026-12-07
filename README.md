@@ -5,4 +5,4 @@
 * **Kelas:** TI 24 SE Shift
 
 
-![Screenshot Hasil Pengujian](c:\Users\ASUS\OneDrive\Gambar\Screenshots\hasil Notifikasi.jpeg)
+![Screenshot Hasil Pengujian](https://github.com/Azis020/latihan_firebase/blob/5e5a19957f9876339655deb558b8b2c35a0ce682/hasil%20Notifikasi.jpeg)
